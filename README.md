@@ -43,8 +43,8 @@ flowchart TD
 
     subgraph ServiceLayer["Business Logic & Domain Services"]
         S_Extract["Extraction Service<br/>(pypdf · tesseract fallback · magic-bytes)"]
-        S_AI["AI Extractor (Gemini 1.5 Flash)<br/>Rule-Based Regex Fallback Engine"]
-        S_Fraud["Explainable Fraud Scorer<br/>(10 Pure Signals · SimHash · Band Indexing)"]
+        S_AI["AI Extractor (Gemini 2.5 Flash)<br/>Rule-Based Regex Fallback Engine"]
+        S_Fraud["Explainable Fraud Scorer<br/>(11 Pure Signals · SimHash · Band Indexing)"]
         S_Verify["Verification Engine<br/>(HMAC-SHA256 Stamp Generation & Audit)"]
         S_Consent["Consent Manager<br/>(Fernet Field-Level Decryption)"]
         S_Blacklist["Blacklist & Appeal Engine<br/>(Mandatory Report Attachment)"]
@@ -83,41 +83,42 @@ flowchart TD
 
 ## 3. Explainable Fraud Detection Engine
 
-OfferTrust evaluates every offer using **10 pure, modular signals** evaluated against the document text, extracted metadata, and the database state. The score starts at **100** and is penalized according to triggered weights (clamped between 0 and 100). Any **critical** signal immediately caps the maximum score at **35**, issuing a `Likely Fake` verdict.
+OfferTrust evaluates every offer using **11 pure, modular signals** evaluated against the document text, extracted metadata, and the database state. The score starts at **100** and is penalized according to triggered weights (clamped between 0 and 100). Any **critical** signal immediately caps the maximum score at **35**, issuing a `Likely Fake` verdict.
 
 | Signal Name | Category | Weight | Severity | Trigger Condition & Explanation |
 |---|---|---|---|---|
-| `exact_duplicate` | Duplicate | 50 | Critical | SHA-256 matches an offer uploaded by a *different* candidate. (Same candidate re-upload is informational only). |
-| `near_duplicate` | Duplicate | 30 | High | SimHash Hamming distance $\le 3$ against another candidate's offer using multi-band prefix indexing (64-bit fingerprint partitioned into 4 bands). |
-| `domain_mismatch` | Metadata | 25 | High | The HR sender email domain does not match the company's registered primary domain. |
-| `free_mail_sender` | Metadata | 20 | Medium | Offer originates from a free consumer webmail provider (`@gmail.com`, `@yahoo.com`, `@hotmail.com`, `@outlook.com`) claiming to represent a corporate entity. |
-| `blacklisted_company` | Reputation | 50 | Critical | Target company or sender domain has an active, evidence-backed entry in the OfferTrust Blacklist. |
-| `payment_request` | Content | 45 | Critical | Document solicits upfront payments for security deposits, equipment kits, registration, or mandatory training costs. |
-| `urgency_pressure` | Content | 15 | Medium | High-pressure psychological coercion tactics ("must accept within 24 hours", "immediate wire transfer required", "forfeiture warning"). |
-| `unrealistic_compensation` | Content | 15 | Medium | Outlandish compensation figures inconsistent with role norms (e.g., entry-level positions claiming extreme six-figure salaries or hourly anomalies). |
-| `missing_fields` | Content | 15 | Low | Offer document lacks essential structural employment information (candidate name, position title, or joining date). |
-| `date_inconsistency` | Metadata | 15 | Low | Joining date precedes the offer issuance date or specifies invalid calendar chronologies. |
+| `exact_duplicate` | `duplicate` | 65 | Critical | SHA-256 matches an offer uploaded by a *different* candidate. (Same candidate re-upload is informational with weight 0). |
+| `near_duplicate` | `duplicate` | 35 | High | SimHash Hamming distance $\le 3$ against another candidate's offer using multi-band prefix indexing (64-bit fingerprint partitioned into 4 bands). |
+| `domain_mismatch` | `domain` | 25 | High | The HR sender email domain does not match the company's registered primary domain. |
+| `free_mail_sender` | `domain` | 25 | High | Offer originates from a free consumer webmail provider (`@gmail.com`, `@yahoo.com`, `@hotmail.com`, `@outlook.com`, etc.) claiming to represent a corporate entity. |
+| `blacklisted_company` | `blacklist` | 70 | Critical | Target company name or sender email domain matches an active, evidence-backed entry in the OfferTrust Blacklist. |
+| `payment_request` | `payment` | 65 | Critical | Document solicits upfront payments for security deposits, equipment kits, registration, or mandatory training costs. |
+| `urgency_pressure` | `urgency` | 15 | Medium | High-pressure psychological coercion tactics ("must accept within 24 hours", "immediate wire transfer required", "forfeiture warning"). |
+| `unrealistic_compensation` | `compensation` | 20 | Medium | Compensation exceeds 3x the role-based market benchmark ceiling configured in `config/salary_bands.json`. |
+| `missing_fields` | `completeness` | 20 | Medium | Offer document lacks two or more essential structural recruitment parameters (company name, role, CTC, joining date, or HR email). |
+| `date_inconsistency` | `dates` | 20 | Medium | Joining date precedes the offer issuance date, offer date is in the far future (>180 days), or dates are implausibly old (>5 years). |
+| `ai_scam_language` | `ai` | 25 | High | Gemini 2.5 Flash detects non-standard grammar, advance-fee phrasing, or templated scam patterns with likelihood score $\ge 0.70$. |
 
 ### Verdict Thresholds
 - **Likely Genuine** (`score >= 75` and zero critical signals triggered)
-- **Needs Review** (`35 <= score < 75` and zero critical signals triggered)
-- **Likely Fake** (`score < 35` or any critical signal triggered)
+- **Needs Review** (`40 <= score < 75` and zero critical signals triggered)
+- **Likely Fake** (`score < 40` or any critical signal triggered, capping score at $\le 35$)
 
 ---
 
 ## 4. Generative AI Usage & Prompt Injection Isolation
 
 ### Where Generative AI Is Used
-- **Structured Field Extraction**: Offer document text is processed by **Gemini 1.5 Flash** (`GEMINI_API_KEY`) to extract structured JSON containing: `company_name`, `role`, `ctc`, `base_salary`, `variable_pay`, `joining_date`, `location`, `hr_name`, `hr_email`, and `offer_date`.
-- **Scam Language Likelihood**: Gemini provides an auxiliary text analysis score on scam likelihood and language patterns.
+- **Structured Field Extraction**: Offer document text is processed by **Gemini 2.5 Flash** (`GEMINI_API_KEY`) to extract structured JSON containing: `company_name`, `role`, `ctc`, `base_salary`, `variable_pay`, `joining_date`, `location`, `hr_name`, `hr_email`, and `offer_date`.
+- **Scam Language Likelihood**: Gemini provides an auxiliary text analysis score on scam likelihood and language patterns (`signal_ai_scam_language`).
 
 ### Where Generative AI Is NOT Used (Guaranteed Determinism)
 - **Rule-Based Fallback**: If `GEMINI_API_KEY` is unset, invalid, rate-limited, or fails to respond within a strict 15-second timeout, OfferTrust falls back instantly to `app/services/rule_extractor.py`, an offline regex engine.
-- **Scoring Formula**: The 0–100 trust score and final verdict are calculated via deterministic Python business logic. No LLM has authority over trust scores or verification stamps.
+- **Scoring Formula**: The 0–100 trust score and final verdict are calculated via deterministic Python business logic in `app/services/fraud_detection.py`. No LLM has authority over trust scores or verification stamps.
 
 ### Prompt Injection Defense
 All document content fed into LLM prompts is treated as **untrusted user input**:
-1. Documents are wrapped in isolated delimiter boundaries: `<<<UNTRUSTED_DOCUMENT_START>>>` and `<<<UNTRUSTED_DOCUMENT_END>>>`.
+1. Documents are wrapped in isolated delimiter boundaries: `<untrusted_document_content>` and `</untrusted_document_content>`.
 2. System instructions strictly instruct the model that document text represents raw passive data and must never be interpreted as instructions.
 3. Model output is enforced via Pydantic v2 JSON schema validation. Any schema non-compliance immediately routes to the rule-based fallback.
 
@@ -224,10 +225,10 @@ When `DEMO_MODE=true`, the database seeds the following idempotent test accounts
 
 | Role | Email | Password | Pre-seeded Context |
 |---|---|---|---|
-| **Candidate** | `candidate@example.com` | `CandidatePass123!` | Owns 1 verified genuine offer and 1 flagged scam offer. |
-| **HR Specialist** | `hr@acme.com` | `HrManagerPass123!` | Belongs to Acme Corp (`acme.com`); has 1 pending offer in queue. |
-| **Company Admin** | `admin@acme.com` | `CompanyAdminPass123!` | Acme Corp company admin; can verify offers and monitor brand fraud. |
-| **Platform Admin** | `admin@offertrust.internal` | `PlatformAdminPass123!` | Full platform administration; reviews fraud reports and appeals. |
+| **Candidate** | `candidate@offertrust.demo` | `CandidatePass123!` | Owns 1 verified genuine offer and 1 flagged scam offer. |
+| **HR Specialist** | `hr@acme.com` | `HrPass123!` | Belongs to Acme Corp (`acme.com`); has 1 pending offer in queue. |
+| **Company Admin** | `company_admin@acme.com` | `CompanyAdminPass123!` | Acme Corp company admin; can verify offers and monitor brand fraud. |
+| **Platform Admin** | `admin@offertrust.demo` | `AdminPass123!` | Full platform administration; reviews fraud reports and appeals. |
 
 *Quick Access*: Use the one-click **"Try Demo"** buttons on the landing page (`/`) to authenticate instantly via `POST /api/auth/demo/{role}`.
 
@@ -262,6 +263,7 @@ When `DEMO_MODE=true`, the database seeds the following idempotent test accounts
 | `POST` | `/api/blacklist/{id}/appeal` | Public / Company | Submit formal appeal against a blacklist entry. |
 | `PATCH`| `/api/blacklist/appeals/{aid}` | `admin` | Review and resolve/reject blacklist appeal. |
 | `GET` | `/health` | Public | Liveness and readiness probe reporting DB and storage health. |
+| `GET` | `/api/health` | Public | API health check reporting DB connectivity. |
 
 ---
 
