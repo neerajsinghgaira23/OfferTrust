@@ -11,8 +11,8 @@ if "GEMINI_API_KEY" in os.environ:
     del os.environ["GEMINI_API_KEY"]
 
 # Import app with GEMINI_API_KEY unset
-from app.main import app
 from app.core.config import settings
+from app.main import app
 from app.services.ai_extractor import extract_offer_metadata
 
 print("=== 1. Checking GEMINI_API_KEY configuration ===")
@@ -54,7 +54,7 @@ for page, route in static_pages:
     # 1. Test via clean route and via /static/{page}
     res = client.get(route)
     assert res.status_code == 200, f"Failed to load clean route {route}: {res.status_code}"
-    
+
     res_static = client.get(f"/static/{page}")
     assert res_static.status_code == 200, f"Failed to load /static/{page}: {res_static.status_code}"
 
