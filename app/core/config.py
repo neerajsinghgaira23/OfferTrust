@@ -1,3 +1,5 @@
+from functools import lru_cache
+
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -96,3 +98,9 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    """Return cached application settings singleton."""
+    return Settings()

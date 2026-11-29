@@ -35,6 +35,13 @@ def init_db_and_seed(db: Session | None = None):
         should_close = True
 
     try:
+        # Fast single existence check: skip entire seed if demo data already exists
+        existing_admin = db.query(User.id).filter(User.email == "admin@offertrust.demo").first()
+        if existing_admin is not None:
+            existing_offer = db.query(Offer.id).filter(Offer.file_name == "Acme_Principal_Architect_Offer.pdf").first()
+            if existing_offer is not None:
+                return
+
         # 1. Seed Demo Company
         acme = db.query(Company).filter(Company.domain == "acme.com").first()
         if not acme:

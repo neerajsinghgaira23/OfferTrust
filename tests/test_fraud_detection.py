@@ -494,3 +494,116 @@ def test_analyze_endpoint_permissions_and_idempotency(
     raw_analysis_str = json.dumps(owner_data["analysis"])
     assert "candidate2@test.com" not in raw_analysis_str
     assert "other_candidate" not in raw_analysis_str
+
+
+def test_constant_query_count_for_analysis_as_offers_scale(db_session):
+    """
+    Assert that the database query count for offer fraud evaluation remains
+    strictly constant O(1) regardless of the number of existing offers in the database.
+    Verifies that banded SimHash indexing prevents table scans and O(N) queries.
+    """
+    from sqlalchemy import event
+
+    from app.core.hashing import get_simhash_bands
+
+    query_counter = {"count": 0}
+
+    def count_queries(conn, cursor, statement, parameters, context, executemany):
+        query_counter["count"] += 1
+
+    # Setup 1 candidate and 1 target offer
+    cand = User(
+        email="perf_target@example.com",
+        full_name="Perf Target",
+        hashed_password="hash",
+        role="candidate",
+    )
+    db_session.add(cand)
+    db_session.commit()
+
+    target_text = "Acme Technologies Inc. Senior Staff Architect Appointment. Salary: $180,000. Location: Remote."
+    target_sim = compute_simhash(target_text)
+    b0, b1, b2, b3 = get_simhash_bands(target_sim)
+    target_offer = Offer(
+        candidate_id=cand.id,
+        company_name="Acme Technologies Inc.",
+        job_title="Senior Staff Architect",
+        file_sha256=compute_sha256(target_text.encode()),
+        simhash=target_sim,
+        simhash_band_0=b0,
+        simhash_band_1=b1,
+        simhash_band_2=b2,
+        simhash_band_3=b3,
+        file_name="target_offer.pdf",
+        file_path="/uploads/target.pdf",
+        mime_type="application/pdf",
+        file_size_bytes=1024,
+    )
+    db_session.add(target_offer)
+    db_session.commit()
+
+    extracted = ExtractedOfferData(
+        company_name="Acme Technologies Inc.",
+        role="Senior Staff Architect",
+        ctc="$180,000",
+        hr_email="recruiter@acme.com",
+        joining_date="2026-06-01",
+        offer_date="2026-05-01",
+    )
+
+    # Attach SQLAlchemy query listener to active session engine
+    target_engine = db_session.get_bind()
+    event.listen(target_engine, "before_cursor_execute", count_queries)
+    try:
+        # Measure initial queries with 1 offer
+        query_counter["count"] = 0
+        evaluate_offer_fraud(target_offer, extracted, target_text, db_session)
+        baseline_queries = query_counter["count"]
+        assert baseline_queries > 0
+
+        # Now add 40 additional offers from different candidates with various SimHashes
+        bulk_offers = []
+        for i in range(40):
+            other_user = User(
+                email=f"other_cand_{i}@scale.test",
+                full_name=f"Other Cand {i}",
+                hashed_password="hash",
+                role="candidate",
+            )
+            db_session.add(other_user)
+            db_session.flush()
+
+            text_i = f"Different Company {i} Offer for Developer {i}. Annual compensation: ${100000 + i * 1000}."
+            sim_i = compute_simhash(text_i)
+            sb0, sb1, sb2, sb3 = get_simhash_bands(sim_i)
+            bulk_offers.append(
+                Offer(
+                    candidate_id=other_user.id,
+                    company_name=f"Company {i}",
+                    job_title="Developer",
+                    file_sha256=compute_sha256(text_i.encode()),
+                    simhash=sim_i,
+                    simhash_band_0=sb0,
+                    simhash_band_1=sb1,
+                    simhash_band_2=sb2,
+                    simhash_band_3=sb3,
+                    file_name=f"offer_{i}.pdf",
+                    file_path=f"/uploads/offer_{i}.pdf",
+                    mime_type="application/pdf",
+                    file_size_bytes=500,
+                )
+            )
+        db_session.add_all(bulk_offers)
+        db_session.commit()
+
+        # Re-measure query count with 41 total offers stored
+        query_counter["count"] = 0
+        evaluate_offer_fraud(target_offer, extracted, target_text, db_session)
+        scaled_queries = query_counter["count"]
+
+        # The query count must remain strictly constant O(1)!
+        assert scaled_queries == baseline_queries, (
+            f"Query count scaled with database size! Baseline: {baseline_queries}, Scaled: {scaled_queries}"
+        )
+    finally:
+        event.remove(target_engine, "before_cursor_execute", count_queries)

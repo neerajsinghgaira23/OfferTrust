@@ -1,27 +1,58 @@
-# OfferTrust Architecture & Security Design
+# OfferTrust — Architecture
 
-## 1. Domain Models
+## Overview
 
-- **User**: System identities categorized into four distinct roles:
-  - `candidate`: Uploads offers, views their offer verification status, and manages consent grants.
-  - `hr`: Submits offers for verification, views candidates with explicit consent, reports fraud.
-  - `company_admin`: Manages company HR personnel, reviews company-wide offer verifications and reports.
-  - `admin`: Platform-wide administrative capabilities, reviews fraud reports, manages blacklist entries, and monitors audit logs.
-- **Company**: Represents hiring organizations. Includes verification status, domain constraints, and linked employees.
-- **Offer**: Uploaded offer letters with metadata (company, candidate, role, dates, exact SHA-256 hash, SimHash fingerprint).
-- **OfferCompensation**: Encrypted compensation details linked to offers using Fernet symmetric encryption.
-- **Verification**: Status tracking of authenticity checks, matching confidence scores, and verification evidence.
-- **ConsentGrant**: Granular, time-bound consent permissions allowing HR/companies to view candidate verified offers.
-- **FraudReport**: Community and HR-submitted fraud complaints regarding fake offers, scams, or impersonation.
-- **BlacklistEntry**: Evidence-backed registry of fraudulent recruiters, forged domains, or bad-actor entities.
-- **AuditLog**: Append-only log recording actor, IP address, event type, resource ID, and tamper-resistant audit payload.
+OfferTrust is a FastAPI application with a layered architecture:
 
-## 2. Security Controls
+```
+Routers → Services → Models → Database
+```
 
-1. **Authentication**: Argon2id password hashing + JWT with expiration in `httpOnly`, `SameSite` cookies.
-2. **Authorization**: Strict role-based dependencies applied to all routers.
-3. **Data Protection**: Fernet encryption for monetary amounts and sensitive candidate compensation terms.
-4. **Duplicate Protection**:
-   - Level 1: Exact byte match using SHA-256.
-   - Level 2: Near duplicate match using SimHash (64-bit Hamming distance).
-5. **Anti-Tamper Audit Logging**: Every critical state transition and verification decision is recorded in `AuditLog`.
+| Layer | Location | Responsibility |
+|-------|----------|----------------|
+| **Routers** | `app/routers/` | HTTP request parsing, auth deps, rate-limiting |
+| **Services** | `app/services/` | Business logic, fraud detection, verification |
+| **Models** | `app/models/models.py` | SQLAlchemy ORM, composite indexes |
+| **Core** | `app/core/` | Config, security, audit, constants, CSRF |
+| **Database** | `app/core/database.py` | SQLite engine, PRAGMAs, session factory |
+| **Static** | `app/static/` | Vanilla HTML/CSS/JS frontend |
+
+## Request Flow
+
+```
+Browser → FastAPI → Middleware (GZip, CSRF, CORS, Security Headers)
+       → Router → Dependency (auth, DB session, rate-limit)
+       → Service → SQLAlchemy Session → SQLite (WAL mode)
+       → Response (JSON) → Middleware → Browser
+```
+
+## Key Design Decisions
+
+### Database
+- **SQLite WAL mode** — concurrent reads without blocking writes
+- **PRAGMAs on connect**: `journal_mode=WAL`, `synchronous=NORMAL`, `foreign_keys=ON`, `busy_timeout=5000`
+- **Composite indexes** on `Offer(candidate_id, created_at)` and `Offer(company_id, status)` for the two most common list queries
+- **Column-only queries** for list endpoints — heavy blobs (`analysis_json`, `encrypted_compensation`) are deferred
+
+### Fraud Detection
+- **11 weighted signals** evaluated per offer (SimHash near-duplicate, salary band, employment gap, company domain, etc.)
+- **SimHash banded index** — `sim_band_0` through `sim_band_7` columns allow O(1) near-duplicate lookup without scanning all offers
+- **Gemini API** used for LLM-based linguistic signals with rule-based fallback when `GEMINI_API_KEY` is unset
+
+### Security
+- **JWT HttpOnly cookies** — tokens never exposed to JS
+- **Argon2id** password hashing (64 MB memory cost)
+- **Fernet** field-level encryption for compensation data
+- **HMAC-SHA256** verification stamps with `hmac.compare_digest`
+- **Double-Submit CSRF** cookie pattern for state-mutating endpoints
+- **Rate limiting** per IP with separate limits for login, uploads, and demo endpoints
+
+### Authentication & Authorization
+- Role enum: `candidate`, `hr`, `company_admin`, `admin`
+- Ownership enforced at service layer: non-owners receive 404 (not 403) to prevent enumeration
+- Demo mode: `POST /api/auth/demo/{role}` with generous rate limit for reviewers
+
+### Frontend
+- Vanilla HTML/CSS/JS — no build step, no CDN, no inline scripts (strict `script-src 'self'`)
+- Shared modules: `js/api.js` (fetch wrapper), `js/auth.js` (nav, session), `js/ui.js` (toasts, tables)
+- WCAG 2.2 AA: skip links, `aria-live`, `aria-describedby`, `forced-colors`, `prefers-reduced-motion`

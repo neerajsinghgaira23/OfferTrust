@@ -307,6 +307,7 @@ def is_offer_entity_blacklisted(
     db: Session,
     offer: Offer,
     extracted: ExtractedOfferData | None = None,
+    active_idents: list[str] | None = None,
 ) -> bool:
     """Checks if the offer's company or domain has an active BlacklistEntry."""
     check_terms = []
@@ -321,12 +322,14 @@ def is_offer_entity_blacklisted(
     if not check_terms:
         return False
 
-    active_entries = db.query(BlacklistEntry).filter(
-        BlacklistEntry.is_active.is_(True),
-        BlacklistEntry.status == "active",
-    ).all()
-    for entry in active_entries:
-        ident = entry.identifier.lower()
+    if active_idents is None:
+        active_entries = db.query(BlacklistEntry.identifier).filter(
+            BlacklistEntry.is_active.is_(True),
+            BlacklistEntry.status == "active",
+        ).all()
+        active_idents = [entry[0].lower() for entry in active_entries]
+
+    for ident in active_idents:
         if any(term in ident or ident in term for term in check_terms):
             return True
     return False
@@ -339,10 +342,22 @@ def list_candidate_offers(
     page_size: int = 10,
 ) -> OfferListResponse:
     """Paginated list of offers owned exclusively by the requesting candidate."""
+    from sqlalchemy.orm import defer
+
     page = max(1, page)
     page_size = min(max(1, page_size), 50)
 
-    query = db.query(Offer).filter(Offer.candidate_id == candidate.id)
+    # Exclude heavy text blobs and encrypted compensation payloads for fast list views
+    query = (
+        db.query(Offer)
+        .filter(Offer.candidate_id == candidate.id)
+        .options(
+            defer(Offer.raw_extracted_text),
+            defer(Offer.encrypted_compensation),
+            defer(Offer.extracted_json_encrypted),
+            defer(Offer.analysis_json),
+        )
+    )
     total = query.count()
     total_pages = math.ceil(total / page_size) if total > 0 else 1
 
@@ -353,10 +368,17 @@ def list_candidate_offers(
         .all()
     )
 
+    # Pre-fetch active blacklist identifiers once to prevent N+1 queries in loop
+    active_entries = db.query(BlacklistEntry.identifier).filter(
+        BlacklistEntry.is_active.is_(True),
+        BlacklistEntry.status == "active",
+    ).all()
+    active_idents = [e[0].lower() for e in active_entries]
+
     responses = []
     for item in items:
         resp = OfferResponse.model_validate(item)
-        resp.blacklisted = is_offer_entity_blacklisted(db, item)
+        resp.blacklisted = is_offer_entity_blacklisted(db, item, active_idents=active_idents)
         responses.append(resp)
 
     return OfferListResponse(

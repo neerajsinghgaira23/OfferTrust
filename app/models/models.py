@@ -123,6 +123,8 @@ class Offer(Base):
 
     __table_args__ = (
         Index("idx_offers_candidate_status", "candidate_id", "status"),
+        Index("idx_offers_candidate_created", "candidate_id", "created_at"),
+        Index("idx_offers_company_status", "company_id", "status"),
         Index("idx_offers_sha256", "file_sha256"),
         Index("idx_offers_simhash", "simhash"),
         Index("idx_offers_simhash_bands", "simhash_band_0", "simhash_band_1", "simhash_band_2", "simhash_band_3"),
@@ -191,6 +193,7 @@ class ConsentGrant(Base):
     __table_args__ = (
         Index("idx_consent_candidate_grantee", "candidate_id", "grantee_company_id", "status"),
         Index("idx_consent_grantee_active", "grantee_email", "status", "expires_at"),
+        Index("idx_consent_offer_grantee_revoked", "offer_id", "grantee_email", "revoked_at"),
     )
 
 
@@ -228,6 +231,7 @@ class FraudReport(Base):
 
     __table_args__ = (
         Index("idx_reports_reporter_target", "reporter_id", "target_type", "target_id", "status"),
+        Index("idx_reports_target_status", "target_type", "target_id", "status"),
     )
 
 
@@ -284,4 +288,6 @@ class AuditLog(Base):
 
     __table_args__ = (
         Index("idx_audit_action_resource", "action", "resource_type", "resource_id"),
+        Index("idx_audit_resource_created", "resource_type", "created_at"),
+        Index("idx_audit_target_created", "resource_type", "resource_id", "created_at"),
     )

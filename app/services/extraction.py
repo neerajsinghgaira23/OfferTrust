@@ -102,10 +102,10 @@ def extract_text_from_file(file_path: Path, mime_type: str) -> str:
 
     if mime_type == "text/plain":
         try:
-            with open(file_path, "r", encoding="utf-8") as f:
+            with open(file_path, encoding="utf-8") as f:
                 return f.read().strip()
         except UnicodeDecodeError:
-            with open(file_path, "r", encoding="latin-1", errors="ignore") as f:
+            with open(file_path, encoding="latin-1", errors="ignore") as f:
                 return f.read().strip()
 
     if mime_type in ("image/png", "image/jpeg"):

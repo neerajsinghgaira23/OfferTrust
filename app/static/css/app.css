@@ -750,3 +750,17 @@ meter {
     flex-direction: column;
   }
 }
+
+/* Forced Colors (high-contrast / Windows Contrast Themes) */
+@media (forced-colors: active) {
+  .btn-primary,
+  .btn-secondary,
+  .btn-danger {
+    forced-color-adjust: none;
+    border: 2px solid ButtonText;
+  }
+  .badge,
+  .signal-score {
+    forced-color-adjust: none;
+  }
+}

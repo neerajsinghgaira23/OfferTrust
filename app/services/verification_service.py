@@ -211,9 +211,19 @@ def get_company_hr_queue(
     page = max(1, page)
     page_size = min(max(1, page_size), 50)
 
-    query = db.query(Offer).filter(
-        Offer.company_id == current_user.company_id,
-        Offer.status == OfferStatus.PENDING.value,
+    from sqlalchemy.orm import defer
+
+    query = (
+        db.query(Offer)
+        .filter(
+            Offer.company_id == current_user.company_id,
+            Offer.status == OfferStatus.PENDING.value,
+        )
+        .options(
+            defer(Offer.raw_extracted_text),
+            defer(Offer.encrypted_compensation),
+            defer(Offer.extracted_json_encrypted),
+        )
     )
 
     total = query.count()

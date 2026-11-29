@@ -138,3 +138,62 @@ def test_shared_css_and_js_exist():
     assert api_js.exists() and api_js.stat().st_size > 200
     assert ui_js.exists() and ui_js.stat().st_size > 200
     assert auth_js.exists() and auth_js.stat().st_size > 200
+
+
+# ---------------------------------------------------------------------------
+# Group 3: Security headers
+# ---------------------------------------------------------------------------
+
+
+def test_additional_security_headers_present(client):
+    """COOP and CORP headers must be present on all responses."""
+    res = client.get("/health")
+    assert res.headers.get("Cross-Origin-Opener-Policy") == "same-origin"
+    assert res.headers.get("Cross-Origin-Resource-Policy") == "same-origin"
+
+
+def test_api_responses_have_no_store_cache_control(client):
+    """API endpoints must carry Cache-Control: no-store to prevent caching secrets."""
+    res = client.get("/api/blacklist")
+    assert "no-store" in res.headers.get("Cache-Control", ""), (
+        f"Expected no-store in Cache-Control, got: {res.headers.get('Cache-Control')}"
+    )
+
+
+# ---------------------------------------------------------------------------
+# Group 4: Accessibility
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_page_has_exactly_one_h1(page):
+    """Every page must have exactly one h1 element."""
+    content = (STATIC_DIR / page).read_text(encoding="utf-8")
+    h1_count = len(re.findall(r"<h1[^>]*>", content, re.IGNORECASE))
+    assert h1_count == 1, f"{page} has {h1_count} h1 elements (expected 1)"
+
+
+def test_login_page_has_autocomplete_attributes():
+    """Login form must have autocomplete on email and password fields."""
+    content = (STATIC_DIR / "login.html").read_text(encoding="utf-8")
+    assert 'autocomplete="email"' in content
+    assert 'autocomplete="current-password"' in content
+
+
+def test_register_page_has_autocomplete_attributes():
+    """Register form must have autocomplete on email and password fields."""
+    content = (STATIC_DIR / "register.html").read_text(encoding="utf-8")
+    assert 'autocomplete="email"' in content
+    assert 'autocomplete="new-password"' in content
+
+
+def test_css_has_forced_colors_media_query():
+    """CSS must include a forced-colors media query for Windows Contrast Themes."""
+    css = (STATIC_DIR / "css" / "app.css").read_text(encoding="utf-8")
+    assert "forced-colors" in css, "Missing @media (forced-colors: active) in app.css"
+
+
+def test_css_has_prefers_reduced_motion_media_query():
+    """CSS must include a prefers-reduced-motion media query."""
+    css = (STATIC_DIR / "css" / "app.css").read_text(encoding="utf-8")
+    assert "prefers-reduced-motion" in css, "Missing @media (prefers-reduced-motion) in app.css"

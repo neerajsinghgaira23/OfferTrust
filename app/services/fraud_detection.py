@@ -43,7 +43,7 @@ def get_salary_bands() -> dict[str, Any]:
         path = Path(settings.SALARY_BANDS_PATH)
         if path.exists():
             try:
-                with open(path, "r", encoding="utf-8") as f:
+                with open(path, encoding="utf-8") as f:
                     _SALARY_BANDS = json.load(f)
             except Exception as e:
                 logger.error(f"Error loading salary bands: {e}")
@@ -131,8 +131,8 @@ def signal_near_duplicate(
 
     b0, b1, b2, b3 = get_simhash_bands(offer.simhash)
 
-    # Indexed lookup by band prefixes without table scan
-    candidate_rows = db.query(Offer).filter(
+    # Indexed lookup by band prefixes without loading full ORM entity or table scan
+    candidate_rows = db.query(Offer.simhash).filter(
         Offer.id != offer.id,
         Offer.candidate_id != offer.candidate_id,
         or_(
@@ -144,9 +144,9 @@ def signal_near_duplicate(
     ).all()
 
     near_matches_count = 0
-    for row in candidate_rows:
-        if row.simhash:
-            dist = simhash_hamming_distance(offer.simhash, row.simhash)
+    for (row_simhash,) in candidate_rows:
+        if row_simhash:
+            dist = simhash_hamming_distance(offer.simhash, row_simhash)
             if dist <= 3:
                 near_matches_count += 1
 
