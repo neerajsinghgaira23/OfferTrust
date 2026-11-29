@@ -1,0 +1,20 @@
+[project]
+name = "offertrust"
+version = "1.0.0"
+description = "A secure recruitment offer verification and fraud prevention platform"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+ignore = [
+    "E501",  # Line length violations (handled gracefully)
+    "B008",  # Function call in argument defaults (standard FastAPI Depends idiom)
+    "E731",  # Do not assign a lambda expression (used in test mocks)
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]

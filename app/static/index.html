@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OfferTrust — Verification &amp; Recruitment Fraud Prevention</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+  <a href="#main" class="skip-link">Skip to main content</a>
+
+  <header class="site-header">
+    <nav id="main-nav" class="site-nav" aria-label="Main Navigation">
+      <a href="/index.html" class="brand-link">
+        <span aria-hidden="true">🛡️</span>
+        <span>OfferTrust</span>
+      </a>
+      <!-- Populated dynamically by auth.js -->
+    </nav>
+  </header>
+
+  <main id="main" class="site-main">
+    <section class="hero card">
+      <h1>Trust, Accountability &amp; Integrity in Recruitment</h1>
+      <p class="lead">
+        OfferTrust is a secure platform empowering candidates, HR professionals, and enterprises to upload, verify, and selectively share recruitment offers with cryptographic proof and explainable fraud detection.
+      </p>
+      <div style="display: flex; gap: var(--space-4); flex-wrap: wrap;">
+        <a href="/register.html" class="btn btn-primary">Create Free Account</a>
+        <a href="/login.html" class="btn btn-outline">Sign In</a>
+        <a href="/blacklist.html" class="btn btn-secondary">Search Fraud Blacklist</a>
+      </div>
+    </section>
+
+    <section aria-labelledby="core-capabilities-heading">
+      <h2 id="core-capabilities-heading">Core Capabilities</h2>
+      <div class="grid-3">
+        <article class="card">
+          <h3>🔍 Fake &amp; Duplicate Offer Detection</h3>
+          <p>
+            Automated AI extraction combined with exact SHA-256 collision detection, 64-bit SimHash Hamming template distance matching, and rule-based anomaly scoring for advance fee requests and domain impersonation.
+          </p>
+        </article>
+
+        <article class="card">
+          <h3>🔒 Consent-Based Sharing</h3>
+          <p>
+            Candidates retain 100% control over verified offer records. Grant granular, time-bound access to specific salary fields with on-the-fly Fernet decryption and instant one-click revocation.
+          </p>
+        </article>
+
+        <article class="card">
+          <h3>⚖️ Evidence-Backed Blacklist</h3>
+          <p>
+            Public accountability without defamation risks. Entities and forged domains can only be blacklisted when backed by administrator-verified documentary evidence, with full due process and appeals.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <section class="demo-box" aria-labelledby="demo-heading">
+      <h2 id="demo-heading">Explore Platform With One-Click Demo Personas</h2>
+      <p>
+        Test all workflows immediately without manual registration using pre-seeded test accounts:
+      </p>
+      <div class="demo-buttons">
+        <button type="button" class="btn btn-primary" data-demo-role="candidate">
+          Try as Candidate (Alex Mercer)
+        </button>
+        <button type="button" class="btn btn-secondary" data-demo-role="hr">
+          Try as Company HR (Acme HR)
+        </button>
+        <button type="button" class="btn btn-outline" data-demo-role="company_admin">
+          Try as Company Admin
+        </button>
+        <button type="button" class="btn btn-outline" data-demo-role="admin">
+          Try as Platform Admin
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>&copy; 2026 OfferTrust. Built with security-first architecture and WCAG 2.2 AA accessibility standards.</p>
+  </footer>
+
+  <div id="status-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module" src="/static/js/index_page.js"></script>
+</body>
+</html>

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HR Verification Queue — OfferTrust</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+  <a href="#main" class="skip-link">Skip to main content</a>
+
+  <header class="site-header">
+    <nav id="main-nav" class="site-nav" aria-label="Main Navigation">
+      <a href="/index.html" class="brand-link">
+        <span aria-hidden="true">🛡️</span>
+        <span>OfferTrust</span>
+      </a>
+      <!-- Populated dynamically by auth.js -->
+    </nav>
+  </header>
+
+  <main id="main" class="site-main">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: var(--space-4); margin-bottom: var(--space-6);">
+      <div>
+        <h1>HR Offer Verification Queue</h1>
+        <p class="lead">Review incoming recruitment offers addressed to your verified corporate domain and issue cryptographic verification stamps.</p>
+      </div>
+      <div>
+        <a href="/report.html" class="btn btn-outline" style="border-color: var(--color-danger); color: var(--color-danger);">
+          ⚠️ Report Impersonation / Scam
+        </a>
+      </div>
+    </div>
+
+    <!-- Queue Table -->
+    <section class="card" aria-labelledby="queue-table-heading">
+      <h2 id="queue-table-heading" style="font-size: var(--font-size-xl);">Pending Verification Queue</h2>
+
+      <div id="queue-empty-state" class="text-muted" style="display: none; padding: var(--space-6); text-align: center;">
+        <p>No pending offers waiting for verification at this time. All submissions for your company have been reviewed.</p>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <caption>Recruitment Offers Awaiting Corporate Verification</caption>
+          <thead>
+            <tr>
+              <th scope="col">Offer ID</th>
+              <th scope="col">Designation</th>
+              <th scope="col">Trust Score</th>
+              <th scope="col">Automated Verdict</th>
+              <th scope="col">Date Uploaded</th>
+              <th scope="col">Action</th>
+            </tr>
+          </thead>
+          <tbody id="hr-queue-body">
+            <!-- Populated dynamically by hr_page.js -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Slide-Out HR Review Panel -->
+  <div id="panel-overlay" class="panel-overlay" aria-hidden="true"></div>
+
+  <aside
+    id="hr-review-panel"
+    class="detail-panel"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="review-panel-title"
+    aria-hidden="true"
+  >
+    <div class="panel-header">
+      <h2 id="review-panel-title" style="font-size: var(--font-size-lg); margin: 0;">Review Offer Verification</h2>
+      <button type="button" id="review-panel-close" class="panel-close-btn" aria-label="Close review panel">&times;</button>
+    </div>
+
+    <div id="review-panel-body">
+      <div id="review-offer-details">
+        <!-- Populated dynamically by hr_page.js -->
+      </div>
+
+      <!-- Verification Stamp Display if already decided -->
+      <div id="verification-stamp-display" style="display: none;"></div>
+
+      <!-- Verification Form -->
+      <form id="hr-verify-form" style="margin-top: var(--space-6);" novalidate>
+        <div id="verify-error-summary" class="alert-summary" role="alert" aria-atomic="true"></div>
+
+        <fieldset>
+          <legend>Corporate Verification Decision</legend>
+          <div class="radio-group">
+            <label class="choice-item">
+              <input type="radio" name="decision" value="confirm" required>
+              <span><strong>Confirm (Authentic):</strong> This offer letter was legitimately issued by our authorized HR team.</span>
+            </label>
+            <label class="choice-item">
+              <input type="radio" name="decision" value="reject">
+              <span><strong>Reject (Fraudulent / Invalid):</strong> This document was forged or unauthorized by our organization.</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <div class="form-group">
+          <label for="verify-note" class="form-label">
+            Verification Note (Optional)
+          </label>
+          <textarea
+            id="verify-note"
+            class="form-textarea"
+            maxlength="500"
+            placeholder="e.g. Confirmed against HRMS candidate requisition #1042."
+            aria-describedby="verify-note-hint"
+          ></textarea>
+          <span id="verify-note-hint" class="form-hint">Maximum 500 characters. Encrypted in tamper-evident audit trail.</span>
+        </div>
+
+        <button type="submit" id="verify-submit-btn" class="btn btn-primary" style="width: 100%;">
+          Submit Official Decision
+        </button>
+      </form>
+    </div>
+  </aside>
+
+  <footer class="site-footer">
+    <p>&copy; 2026 OfferTrust. Tamper-evident HMAC-SHA256 verification stamps prevent post-issuance alteration.</p>
+  </footer>
+
+  <div id="status-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module" src="/static/js/hr_page.js"></script>
+</body>
+</html>
