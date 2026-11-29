@@ -200,6 +200,12 @@ def resolve_blacklist_endpoint(
     status_code=status.HTTP_200_OK,
     summary="Public registry of active blacklist entries (No auth required)",
 )
+@router.get(
+    "/api/blacklist/public",
+    response_model=PublicBlacklistResponse,
+    status_code=status.HTTP_200_OK,
+    include_in_schema=False,
+)
 def get_public_blacklist_endpoint(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=10, ge=1, le=50),

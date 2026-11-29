@@ -63,9 +63,14 @@ class Settings(BaseSettings):
 
     @property
     def encryption_key(self) -> str:
-        """Return ENCRYPTION_KEY if set, otherwise fallback to FERNET_KEY."""
-        if self.ENCRYPTION_KEY:
-            return self.ENCRYPTION_KEY
+        """Return ENCRYPTION_KEY if set and valid Fernet key, otherwise fallback to FERNET_KEY."""
+        if self.ENCRYPTION_KEY and not self.ENCRYPTION_KEY.startswith("replace-with"):
+            try:
+                from cryptography.fernet import Fernet
+                Fernet(self.ENCRYPTION_KEY.encode("utf-8"))
+                return self.ENCRYPTION_KEY
+            except Exception:
+                pass
         return self.FERNET_KEY
 
     @property

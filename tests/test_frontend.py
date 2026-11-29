@@ -46,6 +46,14 @@ def test_clean_routes_served(client, route, expected_page):
 
 
 @pytest.mark.parametrize("page", PAGES)
+def test_html_extension_routes_served(client, page):
+    """Verify direct /{page}.html routes serve corresponding HTML pages with 200."""
+    res = client.get(f"/{page}")
+    assert res.status_code == 200
+    assert "text/html" in res.headers["content-type"]
+
+
+@pytest.mark.parametrize("page", PAGES)
 def test_page_accessibility_structure(page):
     """
     Verify WCAG 2.2 AA structural requirements:

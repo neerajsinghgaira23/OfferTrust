@@ -109,46 +109,55 @@ def serve_page(page_name: str) -> Response:
 
 
 @app.get("/", include_in_schema=False)
+@app.get("/index.html", include_in_schema=False)
 async def serve_index():
     return serve_page("index.html")
 
 
 @app.get("/login", include_in_schema=False)
+@app.get("/login.html", include_in_schema=False)
 async def serve_login():
     return serve_page("login.html")
 
 
 @app.get("/register", include_in_schema=False)
+@app.get("/register.html", include_in_schema=False)
 async def serve_register():
     return serve_page("register.html")
 
 
 @app.get("/candidate", include_in_schema=False)
+@app.get("/candidate.html", include_in_schema=False)
 async def serve_candidate():
     return serve_page("candidate.html")
 
 
 @app.get("/hr", include_in_schema=False)
+@app.get("/hr.html", include_in_schema=False)
 async def serve_hr():
     return serve_page("hr.html")
 
 
 @app.get("/admin", include_in_schema=False)
+@app.get("/admin.html", include_in_schema=False)
 async def serve_admin():
     return serve_page("admin.html")
 
 
 @app.get("/blacklist", include_in_schema=False)
+@app.get("/blacklist.html", include_in_schema=False)
 async def serve_blacklist_page():
     return serve_page("blacklist.html")
 
 
 @app.get("/report", include_in_schema=False)
+@app.get("/report.html", include_in_schema=False)
 async def serve_report_page():
     return serve_page("report.html")
 
 
 @app.get("/shared", include_in_schema=False)
+@app.get("/shared.html", include_in_schema=False)
 async def serve_shared_page():
     return serve_page("shared.html")
 

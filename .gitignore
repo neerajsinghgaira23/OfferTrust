@@ -9,6 +9,8 @@ htmlcov/
 
 # Local databases and storage
 *.db
+*.db-shm
+*.db-wal
 *.sqlite3
 uploads/
 prod_verification.db
